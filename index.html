@@ -1036,6 +1036,7 @@ const CloudSyncAdapter = {
   client: null,
   channel: ('BroadcastChannel' in window) ? new BroadcastChannel('rlf_whs_v19_sync') : null,
   realtimeSub: null,
+  pollTimer: null,
   isPulling: false,
 
   getClient() {
@@ -1074,27 +1075,52 @@ const CloudSyncAdapter = {
 
     this.pullSnapshot(onRemoteUpdate);
 
-    try {
-      this.realtimeSub = sb
-        .channel('public:rlf_state')
-        .on('postgres_changes', { event: '*', schema: 'public', table: this.table, filter: `id=eq.${this.rowId}` }, (payload) => {
-          if (!simSyncAktif || this.isPulling) return;
-          const row = payload.new;
-          if (row && row.data) {
-            onRemoteUpdate({
-              rak: Array.isArray(row.data.rak) ? row.data.rak : [],
-              terima: Array.isArray(row.data.terima) ? row.data.terima : []
-            }, 'Supabase Real-Time');
-          }
-        })
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            catatanSync('CLOUD REAL-TIME AKTIF (Supabase terhubung).');
-          }
-        });
-    } catch (err) {
-      catatanSync('Realtime subscribe warning: ' + (err.message || err));
+    // Lewati Supabase Realtime jika berjalan di sandbox/Canvas yang memblokir WebSocket
+    const isSandboxedOrigin = window.location.protocol === 'about:' ||
+      window.location.protocol === 'srcdoc:' ||
+      window.location.origin === 'null';
+
+    if (!isSandboxedOrigin) {
+      try {
+        this.realtimeSub = sb
+          .channel('public:rlf_state')
+          .on('postgres_changes', { event: '*', schema: 'public', table: this.table, filter: `id=eq.${this.rowId}` }, (payload) => {
+            if (!simSyncAktif || this.isPulling) return;
+            const row = payload.new;
+            if (row && row.data) {
+              onRemoteUpdate({
+                rak: Array.isArray(row.data.rak) ? row.data.rak : [],
+                terima: Array.isArray(row.data.terima) ? row.data.terima : []
+              }, 'Supabase Real-Time');
+            }
+          })
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              catatanSync('CLOUD REAL-TIME AKTIF (Supabase terhubung).');
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              catatanSync('Realtime WebSocket tidak tersedia; mode polling aktif.');
+            }
+          });
+      } catch (err) {
+        catatanSync('Realtime subscribe dilewati: ' + (err.message || err));
+      }
+    } else {
+      catatanSync('Mode preview/Canvas: WebSocket Realtime dilewati, pakai Polling 5 detik.');
     }
+
+    // 3. Fallback polling tiap 5 detik + tarik ulang saat tab/HP kembali aktif
+    clearInterval(this.pollTimer);
+    this.pollTimer = setInterval(() => {
+      if (simSyncAktif && !document.hidden) {
+        this.pullSnapshot(onRemoteUpdate);
+      }
+    }, 5000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && simSyncAktif) {
+        this.pullSnapshot(onRemoteUpdate);
+      }
+    });
   },
 
   async pullSnapshot(onRemoteUpdate) {
