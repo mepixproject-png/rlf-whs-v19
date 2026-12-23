@@ -7,6 +7,8 @@
 
 <!-- LIBRARY XLSX-JS-STYLE UNTUK EXPORT EXCEL -->
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<!-- LIBRARY SUPABASE JS UNTUK SINKRONISASI REAL-TIME ANTAR HP -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
   :root {
@@ -654,7 +656,7 @@
         <h1>LAPORAN LOKASI</h1>
         <div class="status-container">
           <span class="status-tag">FORKLIFT v19.0</span>
-          <span class="sync-pill" id="syncPill" onclick="bukaSyncModal()" title="Klik untuk atur Simulasi / Supabase / Firebase">● SIM-SYNC ON</span>
+          <span class="sync-pill" id="syncPill" onclick="bukaSyncModal()" title="Klik untuk atur Sinkronisasi Cloud Supabase">● CLOUD SYNC</span>
         </div>
         <div class="date-display" id="tampilTanggal"></div>
       </div>
@@ -1027,8 +1029,24 @@ let isiPerPalet = JSON.parse(localStorage.getItem(STORAGE_KEY_FLV) || JSON.strin
 }));
 
 const CloudSyncAdapter = {
+  supabaseUrl: 'https://ffjcorsatfaxsqtmdfeq.supabase.co',
+  supabaseKey: 'sb_publishable_2DSwNTLOhJcSBZQmgaTnNw_DjKsv6Qt',
+  table: 'rlf_state',
+  rowId: 'main_state',
+  client: null,
   channel: ('BroadcastChannel' in window) ? new BroadcastChannel('rlf_whs_v19_sync') : null,
+  realtimeSub: null,
+  isPulling: false,
+
+  getClient() {
+    if (!this.client && window.supabase && typeof window.supabase.createClient === 'function') {
+      this.client = window.supabase.createClient(this.supabaseUrl, this.supabaseKey);
+    }
+    return this.client;
+  },
+
   init(onRemoteUpdate) {
+    // 1. Sinkronisasi antar tab di perangkat yang sama
     if (this.channel) {
       this.channel.onmessage = (ev) => {
         if (!simSyncAktif || !ev.data) return;
@@ -1046,15 +1064,100 @@ const CloudSyncAdapter = {
         }, 'localStorage Event');
       }
     });
+
+    // 2. Koneksi ke Supabase Cloud (tarik data awal + subscribe real-time)
+    const sb = this.getClient();
+    if (!sb) {
+      catatanSync('Supabase SDK gagal dimuat; sementara pakai localStorage.');
+      return;
+    }
+
+    this.pullSnapshot(onRemoteUpdate);
+
+    try {
+      this.realtimeSub = sb
+        .channel('public:rlf_state')
+        .on('postgres_changes', { event: '*', schema: 'public', table: this.table, filter: `id=eq.${this.rowId}` }, (payload) => {
+          if (!simSyncAktif || this.isPulling) return;
+          const row = payload.new;
+          if (row && row.data) {
+            onRemoteUpdate({
+              rak: Array.isArray(row.data.rak) ? row.data.rak : [],
+              terima: Array.isArray(row.data.terima) ? row.data.terima : []
+            }, 'Supabase Real-Time');
+          }
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            catatanSync('CLOUD REAL-TIME AKTIF (Supabase terhubung).');
+          }
+        });
+    } catch (err) {
+      catatanSync('Realtime subscribe warning: ' + (err.message || err));
+    }
   },
+
+  async pullSnapshot(onRemoteUpdate) {
+    const sb = this.getClient();
+    if (!sb) return;
+    try {
+      this.isPulling = true;
+      const { data, error } = await sb
+        .from(this.table)
+        .select('data, updated_at')
+        .eq('id', this.rowId)
+        .maybeSingle();
+
+      if (error) {
+        catatanSync('Gagal tarik Cloud: ' + error.message);
+        return;
+      }
+
+      if (data && data.data) {
+        onRemoteUpdate({
+          rak: Array.isArray(data.data.rak) ? data.data.rak : [],
+          terima: Array.isArray(data.data.terima) ? data.data.terima : []
+        }, 'Supabase Cloud');
+        localStorage.setItem(STORAGE_KEY_RAK, JSON.stringify(Array.isArray(data.data.rak) ? data.data.rak : []));
+        localStorage.setItem(STORAGE_KEY_TERIMA, JSON.stringify(Array.isArray(data.data.terima) ? data.data.terima : []));
+      } else {
+        // Belum ada data di cloud -> dorong state lokal sebagai awal
+        await this.pushSnapshot('Init Cloud');
+      }
+    } catch (err) {
+      catatanSync('Error pull Cloud: ' + (err.message || err));
+    } finally {
+      this.isPulling = false;
+    }
+  },
+
   async pushSnapshot(reason = 'update') {
     const payload = { rak: dataGudang, terima: dataPenerimaan, ts: new Date().toISOString() };
     localStorage.setItem(STORAGE_KEY_RAK, JSON.stringify(dataGudang));
     localStorage.setItem(STORAGE_KEY_TERIMA, JSON.stringify(dataPenerimaan));
+
     if (simSyncAktif && this.channel) {
       this.channel.postMessage({ type: 'SNAPSHOT', payload });
     }
-    catatanSync(`SYNC OK (${reason}) • Terima=${sumTerima()} Plt, Rak=${sumRak()} Plt`);
+
+    const sb = this.getClient();
+    if (simSyncAktif && sb) {
+      try {
+        const { error } = await sb
+          .from(this.table)
+          .upsert({ id: this.rowId, data: payload, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+        if (error) {
+          catatanSync(`CLOUD PUSH GAGAL (${reason}): ${error.message}`);
+          return;
+        }
+        catatanSync(`CLOUD OK (${reason}) • Terima=${sumTerima()} Plt, Rak=${sumRak()} Plt`);
+        return;
+      } catch (err) {
+        catatanSync(`CLOUD ERROR (${reason}): ${err.message || err}`);
+      }
+    }
+
+    catatanSync(`SYNC LOKAL (${reason}) • Terima=${sumTerima()} Plt, Rak=${sumRak()} Plt`);
   }
 };
 
@@ -1626,9 +1729,9 @@ function simulasikanSyncManual() {
 function toggleSimSync() {
   simSyncAktif = !simSyncAktif;
   const pill = document.getElementById('syncPill');
-  pill.textContent = simSyncAktif ? '● SIM-SYNC ON' : '⏸ SIM-SYNC PAUSED';
+  pill.textContent = simSyncAktif ? '● CLOUD SYNC' : '⏸ SYNC PAUSED';
   pill.classList.toggle('paused', !simSyncAktif);
-  catatanSync(simSyncAktif ? 'Simulasi Sync diaktifkan.' : 'Simulasi Sync dijeda.');
+  catatanSync(simSyncAktif ? 'Sinkronisasi Cloud diaktifkan.' : 'Sinkronisasi Cloud dijeda.');
 }
 
 function bukaSyncModal() { document.getElementById('modalSync').style.display = 'flex'; }
