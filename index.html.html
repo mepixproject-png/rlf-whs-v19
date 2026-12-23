@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RLF WHS v19.0 — PENERIMAAN, FORKLIFT & REKONSILIASI</title>
+
+<!-- LIBRARY XLSX-JS-STYLE UNTUK EXPORT EXCEL -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+
+<style>
+  :root {
+    --blue-deep: #0a2540;
+    --blue-main: #0f4c81;
+    --blue-bright: #1d4ed8;
+    --blue-card: #103254;
+    --orange-safety: #f97316;
+    --orange-dark: #ea580c;
+    --yellow-hazard: #facc15;
+    --text-light: #f8fafc;
+    --border-blue: rgba(147, 197, 253, 0.25);
+    --danger: #ef4444;
+    --success: #10b981;
+    --warning: #f59e0b;
+  }
+
+  * {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: linear-gradient(180deg, #071b30 0%, #0a2540 45%, #0d3258 100%);
+    color: var(--text-light);
+    margin: 0;
+    padding: 0;
+    padding-bottom: 28px;
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+  }
+
+  .app-container {
+    width: 100%;
+    max-width: 520px;
+    min-height: 100vh;
+    background: linear-gradient(180deg, #0b2948 0%, #0e355d 100%);
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 40px rgba(0,0,0,0.45);
+  }
+
+  /* Tema dominan Orange-Kuning khusus mode Penerimaan */
+  body.theme-penerimaan {
+    background: linear-gradient(180deg, #3b1704 0%, #5c2406 45%, #7c2d12 100%);
+  }
+  body.theme-penerimaan .app-container {
+    background: linear-gradient(180deg, #451a03 0%, #78350f 100%);
+    box-shadow: 0 0 40px rgba(249, 115, 22, 0.35);
+  }
+  body.theme-penerimaan .app-header {
+    background: linear-gradient(135deg, #431407 0%, #c2410c 58%, #f59e0b 100%);
+    border-bottom: 3px solid #facc15;
+  }
+  body.theme-penerimaan .card {
+    background: linear-gradient(180deg, rgba(124, 45, 18, 0.94) 0%, rgba(69, 26, 3, 0.97) 100%);
+    border-color: rgba(250, 204, 21, 0.45);
+  }
+  body.theme-penerimaan .shortcut-card {
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.22) 0%, rgba(124, 45, 18, 0.96) 100%);
+    border-color: #facc15;
+  }
+  body.theme-penerimaan select,
+  body.theme-penerimaan input {
+    background: #3b1504;
+    border-color: rgba(250, 204, 21, 0.55);
+  }
+  body.theme-penerimaan .recon-box {
+    background: #3b1504;
+    border-color: rgba(250, 204, 21, 0.45);
+  }
+  body.theme-penerimaan .table-wrapper {
+    background: #3b1504;
+    border-color: rgba(250, 204, 21, 0.45);
+  }
+  body.theme-penerimaan th {
+    background: #9a3412;
+    color: #fef08a;
+    border-bottom-color: #facc15;
+  }
+  body.theme-penerimaan .mode-btn.active {
+    background: linear-gradient(135deg, #facc15, #f59e0b);
+    border-color: #ffffff;
+    color: #431407;
+  }
+
+  /* Tema dominan Putih-Abu khusus mode Penyesuaian */
+  body.theme-penyesuaian {
+    background: linear-gradient(180deg, #e2e8f0 0%, #f1f5f9 50%, #cbd5e1 100%);
+    color: #0f172a;
+  }
+  body.theme-penyesuaian .app-container {
+    background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+    box-shadow: 0 0 40px rgba(15, 23, 42, 0.2);
+  }
+  body.theme-penyesuaian .app-header {
+    background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 65%, #cbd5e1 100%);
+    color: #0f172a;
+    border-bottom: 3px solid #64748b;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+  }
+  body.theme-penyesuaian .date-display { color: #334155; }
+  body.theme-penyesuaian .btn-icon-top {
+    background: #ffffff;
+    border-color: #94a3b8;
+    color: #0f172a;
+  }
+  body.theme-penyesuaian .mode-btn {
+    background: #ffffff;
+    border-color: #94a3b8;
+    color: #334155;
+  }
+  body.theme-penyesuaian .mode-btn.active {
+    background: linear-gradient(135deg, #334155, #0f172a);
+    border-color: #0f172a;
+    color: #ffffff;
+  }
+  body.theme-penyesuaian .card {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+  }
+  body.theme-penyesuaian .shortcut-card {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+  }
+  body.theme-penyesuaian .shortcut-title { color: #0f172a; }
+  body.theme-penyesuaian .form-group label { color: #334155; }
+  body.theme-penyesuaian select,
+  body.theme-penyesuaian input {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: #94a3b8;
+  }
+  body.theme-penyesuaian select option { background: #ffffff; color: #0f172a; }
+  body.theme-penyesuaian .recon-box {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+  }
+  body.theme-penyesuaian .recon-box .lbl { color: #475569; }
+  body.theme-penyesuaian .info-badge {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #64748b;
+  }
+  body.theme-penyesuaian .table-wrapper {
+    background: #ffffff;
+    border-color: #cbd5e1;
+  }
+  body.theme-penyesuaian table { color: #0f172a; }
+  body.theme-penyesuaian th {
+    background: #e2e8f0;
+    color: #0f172a;
+    border-bottom-color: #64748b;
+  }
+  body.theme-penyesuaian td { border-bottom-color: #e2e8f0; }
+  body.theme-penyesuaian .sync-log {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #cbd5e1;
+  }
+  body.theme-penyesuaian .st-match {
+    background: #dcfce7;
+    color: #166534;
+    border-color: #16a34a;
+  }
+  body.theme-penyesuaian .st-pending,
+  body.theme-penyesuaian .st-over {
+    background: #fee2e2;
+    color: #991b1b;
+    border-color: #dc2626;
+  }
+  body.theme-penyesuaian tr.row-match { background: #f0fdf4; }
+  body.theme-penyesuaian tr.row-error { background: #fef2f2; }
+
+  .hazard-stripe {
+    height: 6px;
+    width: 100%;
+    background: repeating-linear-gradient(
+      -45deg,
+      #facc15,
+      #facc15 12px,
+      #0a2540 12px,
+      #0a2540 24px
+    );
+  }
+
+  .app-header {
+    background: linear-gradient(135deg, #08203a 0%, #0f4c81 60%, #1d4ed8 100%);
+    color: white;
+    padding: 12px 14px 14px;
+    border-bottom: 3px solid var(--orange-safety);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .header-title-wrap { text-align: center; flex: 1; }
+  .header-title-wrap h1 {
+    font-size: 18px;
+    font-weight: 900;
+    margin: 0;
+    letter-spacing: 0.7px;
+  }
+
+  .status-container {
+    margin-top: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .status-tag {
+    background: var(--yellow-hazard);
+    color: #0a2540;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 900;
+  }
+  .sync-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(16, 185, 129, 0.22);
+    color: #a7f3d0;
+  }
+  .sync-pill.paused {
+    background: rgba(245, 158, 11, 0.25);
+    color: #fde68a;
+  }
+  .date-display {
+    font-size: 10px;
+    font-weight: 700;
+    color: #bfdbfe;
+    margin-top: 3px;
+  }
+
+  .btn-icon-top {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1.5px solid rgba(250, 204, 21, 0.55);
+    color: #facc15;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    cursor: pointer;
+    position: relative;
+  }
+  .badge-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: var(--orange-safety);
+    color: white;
+    font-size: 10px;
+    font-weight: 900;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    border: 2px solid #08203a;
+  }
+
+  .mode-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 11px;
+  }
+  .mode-btn {
+    border: 1.5px solid rgba(147, 197, 253, 0.35);
+    background: rgba(8, 34, 61, 0.85);
+    color: #bfdbfe;
+    border-radius: 11px;
+    padding: 9px 6px;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .mode-btn.active {
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    border-color: var(--yellow-hazard);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
+  }
+
+  .top-action-dock {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px dashed rgba(250, 204, 21, 0.35);
+  }
+  .dock-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 7px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 9px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .dock-btn .dock-ico { font-size: 14px; line-height: 1; }
+  .dock-history { background: linear-gradient(135deg, #facc15, #eab308); color: #0a2540; }
+  .dock-exp-line { background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; }
+  .dock-exp-all { background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; }
+  .dock-backup { background: linear-gradient(135deg, #1e3a8a, #1e40af); color: #fde047; }
+  .dock-restore { background: linear-gradient(135deg, #0f172a, #1e293b); color: #fdba74; }
+
+  .shortcut-card {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.14) 0%, rgba(16, 50, 84, 0.96) 100%);
+    border: 1.5px solid rgba(249, 115, 22, 0.65);
+    margin-bottom: 12px;
+  }
+  .shortcut-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 9px;
+  }
+  .shortcut-title {
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--yellow-hazard);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-save-shortcut {
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    color: #ffffff;
+    border: 1.5px solid #facc15;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.25);
+  }
+  .shortcut-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+  .btn-shortcut {
+    background: #ffffff;
+    border: 1.5px solid var(--orange-safety);
+    color: #9a3412;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.22);
+    transition: transform 0.1s ease;
+  }
+  .btn-shortcut:active { transform: scale(0.95); }
+  .btn-shortcut.active-shortcut {
+    background: linear-gradient(135deg, #facc15, #eab308);
+    color: #0a2540;
+    border-color: #ffffff;
+  }
+  .btn-del-shortcut {
+    background: transparent;
+    border: none;
+    color: #ef4444;
+    font-weight: 900;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+  }
+
+  .content { padding: 12px; flex: 1; }
+
+  .card {
+    background: linear-gradient(180deg, rgba(16, 50, 84, 0.96) 0%, rgba(11, 41, 72, 0.98) 100%);
+    border-radius: 16px;
+    padding: 13px;
+    margin-bottom: 12px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border-blue);
+  }
+
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .form-group { margin-bottom: 9px; }
+  .form-group label {
+    display: block;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--yellow-hazard);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+
+  select, input {
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(147, 197, 253, 0.4);
+    background: #08223d;
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    outline: none;
+  }
+  select option { background: #0a2540; color: #ffffff; }
+  select:focus, input:focus {
+    border-color: var(--yellow-hazard);
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.2);
+  }
+
+  .info-badge {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.2) 0%, rgba(250, 204, 21, 0.15) 100%);
+    color: #fef08a;
+    padding: 9px 11px;
+    border-radius: 11px;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    border: 1.5px solid var(--orange-safety);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .recon-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .recon-box {
+    background: #08223d;
+    border: 1px solid rgba(147, 197, 253, 0.3);
+    border-radius: 10px;
+    padding: 8px 5px;
+    text-align: center;
+  }
+  .recon-box .lbl { font-size: 9px; font-weight: 800; color: #93c5fd; text-transform: uppercase; }
+  .recon-box .val { font-size: 15px; font-weight: 900; margin-top: 2px; }
+
+  .status-pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 900;
+  }
+  .st-match { background: rgba(16,185,129,0.22); color: #6ee7b7; border: 1px solid #10b981; }
+  .st-pending { background: rgba(245,158,11,0.22); color: #fde68a; border: 1px solid #f59e0b; }
+  .st-over { background: rgba(239,68,68,0.25); color: #fca5a5; border: 1px solid #ef4444; }
+
+  .grid-lorong { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  .btn-rak {
+    padding: 13px 4px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    border-radius: 12px;
+    font-weight: 900;
+    font-size: 17px;
+    color: white;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 64px;
+  }
+  .btn-rak small { font-size: 10px; font-weight: 800; margin-top: 3px; background: rgba(0,0,0,0.22); padding: 1px 6px; border-radius: 999px; }
+
+  .rak-kosong { background: linear-gradient(135deg, #10b981, #047857) !important; border-color: #6ee7b7 !important; }
+  .rak-sebagian { background: linear-gradient(135deg, #f59e0b, #d97706) !important; border-color: #fde047 !important; }
+  .rak-penuh { background: linear-gradient(135deg, #ef4444, #b91c1c) !important; border-color: #fca5a5 !important; }
+
+  .sub-lorong-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed rgba(250,204,21,0.35); }
+  .sub-lorong-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sub-lorong-col { background: rgba(8,34,61,0.75); border: 1.5px solid rgba(147,197,253,0.25); border-radius: 12px; padding: 8px; }
+  .sub-lorong-col-title { text-align: center; font-size: 12px; font-weight: 900; color: var(--yellow-hazard); margin-bottom: 8px; padding-bottom: 5px; border-bottom: 2px solid var(--orange-safety); }
+  .grid-sub-rak { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .btn-sub-rak { padding: 11px 2px; font-size: 13px; min-height: 54px; border-radius: 10px; }
+
+  .legend-container { display: flex; justify-content: space-between; margin-top: 4px; padding: 6px 10px; background: rgba(8,34,61,0.85); border: 1px solid rgba(147,197,253,0.25); border-radius: 9px; font-size: 11px; font-weight: 800; }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .btn {
+    width: 100%;
+    padding: 11px;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-primary { background: linear-gradient(135deg, #f97316, #ea580c); color: white; border: 1px solid #fdba74; }
+  .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: white; border: 1px solid #6ee7b7; }
+  .btn-secondary { background: #1e3a5f; color: #e0f2fe; border: 1px solid rgba(147,197,253,0.35); }
+  .btn-danger { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.5); }
+
+  .quick-qty-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; margin-bottom: 12px; }
+  .btn-quick-qty {
+    background: linear-gradient(135deg, #1d4ed8, #1e40af);
+    border: 2px solid var(--yellow-hazard);
+    color: #ffffff;
+    padding: 14px 8px;
+    border-radius: 11px;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .table-wrapper { overflow-y: auto; overflow-x: auto; max-height: 280px; border: 1.5px solid rgba(147,197,253,0.3); border-radius: 10px; background: #08223d; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; color: #f8fafc; }
+  th { background: #133f6b; padding: 8px 6px; color: var(--yellow-hazard); font-size: 10px; text-transform: uppercase; position: sticky; top: 0; z-index: 2; border-bottom: 2px solid var(--orange-safety); }
+  td { padding: 8px 6px; border-bottom: 1px solid rgba(147,197,253,0.16); text-align: center; }
+
+  .modal { display: none; position: fixed; inset: 0; background: rgba(4,14,28,0.74); z-index: 1000; align-items: flex-end; justify-content: center; backdrop-filter: blur(4px); }
+  .modal-content { background: linear-gradient(180deg, #0f365c 0%, #0a2540 100%); width: 100%; max-width: 520px; border-top-left-radius: 22px; border-top-right-radius: 22px; border-top: 3px solid var(--yellow-hazard); padding: 18px; max-height: 88vh; display: flex; flex-direction: column; }
+  .modal-title { font-size: 16px; font-weight: 900; color: var(--yellow-hazard); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+  .btn-del-flv { background: rgba(239,68,68,0.25); color: #fca5a5; border: 1px solid rgba(239,68,68,0.5); padding: 4px 8px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+  .sync-log { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; background: #06182b; border: 1px solid rgba(147,197,253,0.25); border-radius: 10px; padding: 8px; max-height: 150px; overflow-y: auto; color: #bae6fd; }
+
+  .pin-modal-box {
+    max-width: 360px;
+    margin: auto;
+    border-radius: 20px !important;
+    border: 2px solid var(--yellow-hazard) !important;
+    text-align: center;
+  }
+  .pin-dots { display: flex; justify-content: center; gap: 12px; margin: 12px 0; }
+  .pin-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--yellow-hazard); background: #08223d; }
+  .pin-dot.filled { background: var(--orange-safety); box-shadow: 0 0 10px rgba(249,115,22,0.8); }
+  .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .pin-key {
+    background: linear-gradient(135deg, #133f6b, #0b2948);
+    border: 1.5px solid rgba(147,197,253,0.4);
+    color: #fff;
+    padding: 14px 0;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .pin-key:active { transform: scale(0.95); background: var(--orange-safety); }
+  .pin-error { color: #fca5a5; font-size: 11px; font-weight: 800; min-height: 16px; margin-top: 6px; }
+  .history-split-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .history-tab-btn {
+    padding: 8px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(147,197,253,0.35);
+    background: #08223d;
+    color: #bfdbfe;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .history-tab-btn.active {
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    color: #fff;
+    border-color: var(--yellow-hazard);
+  }
+
+  .rwy-filter-bar { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .rwy-filter-bar select { padding: 8px; font-size: 11px; border-radius: 9px; }
+  .btn-excel-rwy {
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    color: #ffffff;
+    border: 1.5px solid #86efac;
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-excel-rwy:active { transform: scale(0.96); }
+
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0a2540;
+    color: #facc15;
+    border: 2px solid var(--orange-safety);
+    padding: 9px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    z-index: 2000;
+    display: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="hazard-stripe"></div>
+
+  <div class="app-header">
+    <div class="header-top">
+      <button type="button" onclick="bukaSetting()" class="btn-icon-top" title="Setting & Cloud Sync">⚙️</button>
+      <div class="header-title-wrap">
+        <h1>LAPORAN LOKASI</h1>
+        <div class="status-container">
+          <span class="status-tag">FORKLIFT v19.0</span>
+          <span class="sync-pill" id="syncPill" onclick="bukaSyncModal()" title="Klik untuk atur Simulasi / Supabase / Firebase">● SIM-SYNC ON</span>
+        </div>
+        <div class="date-display" id="tampilTanggal"></div>
+      </div>
+      <button type="button" onclick="bukaRiwayat()" class="btn-icon-top" title="Riwayat Input Rak">
+        📋
+        <span class="badge-count" id="badgeTotalData">0</span>
+      </button>
+    </div>
+
+    <!-- 3 TAB MODE UTAMA -->
+    <div class="mode-nav">
+      <button type="button" id="modePenerimaan" class="mode-btn" onclick="setModeApp('penerimaan')">
+        <span>📥 PENERIMAAN</span>
+        <small id="badgeTerima" style="font-size:9px; opacity:0.9;">0 Plt</small>
+      </button>
+      <button type="button" id="modeForklift" class="mode-btn active" onclick="setModeApp('forklift')">
+        <span>🏗️ FORKLIFT</span>
+        <small id="badgeRak" style="font-size:9px; opacity:0.9;">0 Plt</small>
+      </button>
+      <button type="button" id="modeRekon" class="mode-btn" onclick="setModeApp('rekonsiliasi')">
+        <span>⚖️ PENYESUAIAN</span>
+        <small id="badgeSelisih" style="font-size:9px; opacity:0.9;">0 Selisih</small>
+      </button>
+    </div>
+
+    <div class="top-action-dock">
+      <button type="button" onclick="bukaRiwayat('penerimaan')" class="dock-btn dock-history"><span class="dock-ico">📥</span><span>Rwy Trm</span></button>
+      <button type="button" onclick="exportLine()" class="dock-btn dock-exp-line"><span class="dock-ico">📥</span><span>Exp Line</span></button>
+      <button type="button" onclick="exportSemua()" class="dock-btn dock-exp-all"><span class="dock-ico">📊</span><span>Exp All</span></button>
+      <button type="button" onclick="downloadBackupData()" class="dock-btn dock-backup"><span class="dock-ico">💾</span><span>Backup</span></button>
+      <button type="button" onclick="const inp=document.getElementById('fileRestoreInput'); inp.value=''; inp.click();" class="dock-btn dock-restore"><span class="dock-ico">📂</span><span>Restore</span></button>
+      <input type="file" id="fileRestoreInput" accept=".json" style="display:none" onchange="restoreData(event)">
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- KARTU KONTEKS LINE & FLAVOUR -->
+    <div class="card">
+      <div class="form-row-3">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Line</label>
+          <select id="pilihLine">
+            <option value="">-- Line --</option>
+            <option value="LINE 1">LINE 1</option><option value="LINE 2">LINE 2</option><option value="LINE 3">LINE 3</option>
+            <option value="LINE 4">LINE 4</option><option value="LINE 5">LINE 5</option><option value="LINE 6">LINE 6</option>
+            <option value="LINE 7">LINE 7</option><option value="LINE 8">LINE 8</option><option value="LINE 9">LINE 9</option>
+            <option value="LINE 10">LINE 10</option><option value="LINE 11">LINE 11</option><option value="LINE 12">LINE 12</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Flavour</label>
+          <select id="pilihFlavour" disabled>
+            <option value="">-- Flavour --</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Shift</label>
+          <select id="pilihShift" onchange="renderSemua()">
+            <option value="SHIFT 1">SHIFT 1</option>
+            <option value="SHIFT 2">SHIFT 2</option>
+            <option value="SHIFT 3">SHIFT 3</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="infoPilihan" class="info-badge" style="display:none; margin-top:10px;">
+        <span id="infoPilihanText"></span>
+        <span id="infoStatusMatch"></span>
+      </div>
+
+      <!-- STRIP REKONSILIASI RINGKAS -->
+      <div class="recon-strip">
+        <div class="recon-box">
+          <div class="lbl">Diterima</div>
+          <div class="val" id="statTerima" style="color:#38bdf8;">0</div>
+        </div>
+        <div class="recon-box">
+          <div class="lbl">Ter-Rak</div>
+          <div class="val" id="statRak" style="color:#facc15;">0</div>
+        </div>
+        <div class="recon-box">
+          <div class="lbl">Sisa Antre</div>
+          <div class="val" id="statAntre" style="color:#fb923c;">0</div>
+        </div>
+        <div class="recon-box">
+          <div class="lbl">Selisih</div>
+          <div class="val" id="statSelisih">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KARTU PINTASAN CEPAT LINE -->
+    <div class="card shortcut-card">
+      <div class="shortcut-header">
+        <div class="shortcut-title">⚡ PINTASAN CEPAT LINE</div>
+        <button type="button" onclick="simpanShortcutSaatIni()" class="btn-save-shortcut">+ Simpan Pilihan</button>
+      </div>
+      <div id="shortcutGrid" class="shortcut-grid"></div>
+    </div>
+
+    <!-- TAB 1: PENERIMAAN (TANPA KOLOM & TOMBOL BATCH) -->
+    <div id="panelPenerimaan" style="display:none;">
+      <div class="card">
+        <div style="font-weight:900; color:var(--yellow-hazard); font-size:14px; margin-bottom:8px;">
+          📥 Input Palet Penerimaan (Palet ke-1 dst.)
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label>Palet Berikutnya</label>
+          <input type="number" id="noPaletTerima" min="1" value="1">
+        </div>
+        <div style="margin-bottom:0;">
+          <button type="button" onclick="tambahPenerimaan(1)" class="btn btn-success">+1 Palet (Auto Urut)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:900; color:var(--yellow-hazard); font-size:13px; margin-bottom:8px;">
+          Daftar Palet Diterima (Siap Dibawa Forklift)
+        </div>
+        <div class="table-wrapper">
+          <table id="tabelPenerimaan">
+            <thead>
+              <tr>
+                <th>Jam</th>
+                <th>No Plt</th>
+                <th>Shift</th>
+                <th>Line</th>
+                <th>Flavour</th>
+                <th>Ktn</th>
+                <th>Status</th>
+                <th>✕</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: FORKLIFT (RAK AB-UV) -->
+    <div id="panelForklift">
+      <div class="card">
+        <div id="pilihRakContainer" style="display:none;">
+          <div class="legend-container">
+            <div class="legend-item"><span class="legend-dot rak-kosong"></span> Kosong</div>
+            <div class="legend-item"><span class="legend-dot rak-sebagian"></span> Terisi</div>
+            <div class="legend-item"><span class="legend-dot rak-penuh"></span> Penuh</div>
+          </div>
+          <div class="grid-lorong" id="gridRakPilih"></div>
+        </div>
+        <div id="promptForklift" style="text-align:center; padding:16px; color:#93c5fd; font-size:12px; font-weight:700;">
+          Pilih <b>Line</b> dan <b>Flavour</b> untuk membuka Grid Lorong AB–UV.
+        </div>
+      </div>
+      <div id="containerRak" class="card" style="display:none"></div>
+    </div>
+
+    <!-- TAB 3: PENYESUAIAN -->
+    <div id="panelRekon" style="display:none;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-weight:900; color:var(--yellow-hazard); font-size:14px;">⚖️ Audit Penerimaan vs Rak Forklift (Penyesuaian)</span>
+          <button type="button" onclick="simulasikanSyncManual()" class="btn btn-secondary" style="width:auto; padding:6px 10px; font-size:11px;">🔄 Sync Ulang</button>
+        </div>
+        <div style="font-size:11px; color:#bae6fd; margin-bottom:10px;">
+          <b>MATCH</b> = pas • <b>PENDING</b> = masih ada palet belum ter-rak • <b>OVER / SALAH INPUT</b> = palet di rak melebihi penerimaan.
+        </div>
+        <div class="table-wrapper">
+          <table id="tabelRekon">
+            <thead>
+              <tr>
+                <th>Line</th>
+                <th>Flavour</th>
+                <th>Terima</th>
+                <th>Rak</th>
+                <th>Selisih</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:900; color:var(--yellow-hazard); font-size:12px; margin-bottom:6px;">Log Simulasi Sync (BroadcastChannel + localStorage)</div>
+        <div id="syncLogBox" class="sync-log">Menunggu aktivitas...</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap;">
+      <button type="button" onclick="resetPilihan()" class="btn btn-secondary" style="flex:1; min-width:100px; padding:10px;">👁️ Reset Pilihan</button>
+      <button type="button" onclick="resetPenerimaan()" class="btn btn-warning" style="flex:1; min-width:120px; padding:10px; background:linear-gradient(135deg,#f59e0b,#d97706); color:#270e02; border:1px solid #fef08a;">📥 Reset Penerimaan</button>
+      <button type="button" onclick="resetForklift()" class="btn btn-danger" style="flex:1; min-width:120px; padding:10px;">🏗️ Reset Forklift</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL INPUT RAK FORKLIFT -->
+<div id="modal" class="modal" onclick="if(event.target===this) tutup()">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-title" id="judulRak">Simpan ke Rak</div>
+    <input type="text" id="infoInput" readonly style="background:#08223d; color:#facc15; border-color:#f97316; font-size:12px; text-align:center; margin-bottom:8px;">
+    <div id="alertMismatchModal" style="display:none; background:rgba(239,68,68,0.22); border:1.5px solid #ef4444; color:#fecaca; padding:8px 10px; border-radius:10px; font-size:11px; font-weight:800; margin-bottom:8px;"></div>
+    <label style="font-size:11px; font-weight:800; color:#93c5fd;">TAP INPUT CEPAT:</label>
+    <div class="quick-qty-grid">
+      <button type="button" class="btn-quick-qty" onclick="simpanCepat(1)">+1 Plt</button>
+      <button type="button" class="btn-quick-qty" onclick="simpanCepat(2)">+2 Plt</button>
+      <button type="button" class="btn-quick-qty" onclick="simpanCepat(3)">+3 Plt</button>
+      <button type="button" class="btn-quick-qty" onclick="simpanCepat(4)">+4 Plt</button>
+      <button type="button" class="btn-quick-qty" onclick="simpanCepat(5)">+5 Plt</button>
+      <button type="button" class="btn-quick-qty" style="background:linear-gradient(135deg,#f97316,#ea580c);" onclick="simpanMaksimal()">FULL</button>
+    </div>
+    <div class="form-group">
+      <label>Manual:</label>
+      <input type="number" id="jmlPalet" min="1" step="1" onkeypress="if(event.key==='Enter') simpan()">
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" onclick="tutup()" class="btn btn-secondary" style="flex:1">Batal</button>
+      <button type="button" onclick="simpan()" class="btn btn-primary" style="flex:1">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RIWAYAT TERPISAH -->
+<div id="modalRiwayat" class="modal" onclick="if(event.target===this) tutupRiwayat()">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-title">
+      <span id="judulModalRiwayat">📋 Riwayat Penerimaan & Forklift</span>
+      <button type="button" onclick="tutupRiwayat()" class="btn btn-secondary" style="width:auto; padding:5px 10px; font-size:12px;">✕</button>
+    </div>
+    <div class="history-split-bar">
+      <button id="tabRwyTerima" type="button" class="history-tab-btn active" onclick="gantiTabRiwayat('penerimaan')">📥 Riwayat Penerimaan</button>
+      <button id="tabRwyForklift" type="button" class="history-tab-btn" onclick="gantiTabRiwayat('forklift')">🏗️ Riwayat Forklift</button>
+    </div>
+    <div id="wrapRwyTerima" style="display:block;">
+      <div class="rwy-filter-bar">
+        <select id="filterRwyLine" onchange="renderSemua()">
+          <option value="">Semua Line</option>
+          <option value="LINE 1">LINE 1</option><option value="LINE 2">LINE 2</option><option value="LINE 3">LINE 3</option>
+          <option value="LINE 4">LINE 4</option><option value="LINE 5">LINE 5</option><option value="LINE 6">LINE 6</option>
+          <option value="LINE 7">LINE 7</option><option value="LINE 8">LINE 8</option><option value="LINE 9">LINE 9</option>
+          <option value="LINE 10">LINE 10</option><option value="LINE 11">LINE 11</option><option value="LINE 12">LINE 12</option>
+        </select>
+        <button type="button" class="btn-excel-rwy" onclick="exportRiwayatPenerimaanExcel()">📊 Excel</button>
+      </div>
+      <div class="table-wrapper" style="max-height:52vh;">
+        <table id="tabelRiwayatTerimaModal">
+          <thead>
+            <tr><th>Jam</th><th>No Plt</th><th>Shift</th><th>Line</th><th>Flavour</th><th>Plt</th><th>Ktn</th><th>✕</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="wrapRwyForklift" style="display:none;">
+      <div class="rwy-filter-bar">
+        <select id="filterRwyForkliftLine" onchange="renderSemua()">
+          <option value="">Semua Line</option>
+          <option value="LINE 1">LINE 1</option><option value="LINE 2">LINE 2</option><option value="LINE 3">LINE 3</option>
+          <option value="LINE 4">LINE 4</option><option value="LINE 5">LINE 5</option><option value="LINE 6">LINE 6</option>
+          <option value="LINE 7">LINE 7</option><option value="LINE 8">LINE 8</option><option value="LINE 9">LINE 9</option>
+          <option value="LINE 10">LINE 10</option><option value="LINE 11">LINE 11</option><option value="LINE 12">LINE 12</option>
+        </select>
+        <button type="button" class="btn-excel-rwy" onclick="exportRiwayatForkliftExcel()">📊 Excel</button>
+      </div>
+      <div class="table-wrapper" style="max-height:52vh;">
+        <table id="laporan">
+          <thead>
+            <tr><th>Jam</th><th>Line</th><th>Flavour</th><th>Rak</th><th>Plt</th><th>Ktn</th><th>✕</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PIN 3 ANGKA -->
+<div id="modalPin" class="modal" onclick="if(event.target===this) tutupPin()">
+  <div class="modal-content pin-modal-box" onclick="event.stopPropagation()">
+    <div class="modal-title" style="justify-content:center; gap:8px;">
+      <span id="judulPin">🔐 PIN PENERIMAAN</span>
+    </div>
+    <div id="subPin" style="font-size:11px; color:#bae6fd; font-weight:700;">Masukkan PIN 3 angka untuk membuka mode ini</div>
+    <div class="pin-dots">
+      <span class="pin-dot" id="pinDot0"></span>
+      <span class="pin-dot" id="pinDot1"></span>
+      <span class="pin-dot" id="pinDot2"></span>
+    </div>
+    <div id="pinError" class="pin-error"></div>
+    <div class="pin-keypad">
+      <button type="button" class="pin-key" onclick="tekanPin('1')">1</button>
+      <button type="button" class="pin-key" onclick="tekanPin('2')">2</button>
+      <button type="button" class="pin-key" onclick="tekanPin('3')">3</button>
+      <button type="button" class="pin-key" onclick="tekanPin('4')">4</button>
+      <button type="button" class="pin-key" onclick="tekanPin('5')">5</button>
+      <button type="button" class="pin-key" onclick="tekanPin('6')">6</button>
+      <button type="button" class="pin-key" onclick="tekanPin('7')">7</button>
+      <button type="button" class="pin-key" onclick="tekanPin('8')">8</button>
+      <button type="button" class="pin-key" onclick="tekanPin('9')">9</button>
+      <button type="button" class="pin-key" style="font-size:12px; color:#fca5a5;" onclick="hapusPin()">CLR</button>
+      <button type="button" class="pin-key" onclick="tekanPin('0')">0</button>
+      <button type="button" class="pin-key" style="font-size:12px; color:#fde047;" onclick="tutupPin()">BATAL</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SETTING & CLOUD SYNC -->
+<div id="modalSetting" class="modal" onclick="if(event.target===this) tutupSetting()">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-title">
+      <span>⚙️ Setting Flavour & Cloud Sync</span>
+      <button type="button" onclick="tutupSetting()" class="btn btn-secondary" style="width:auto; padding:5px 10px; font-size:12px;">✕</button>
+    </div>
+    <div style="font-size:11px; color:#bae6fd; margin-bottom:8px;">
+      <b>Mode Sync Saat Ini:</b> Simulasi BroadcastChannel + localStorage.
+    </div>
+    <div style="display:flex; gap:6px; margin-bottom:8px;">
+      <input type="text" id="newFlvName" placeholder="Flavour baru (cth: XYZ)" style="text-transform:uppercase; flex:2;">
+      <input type="number" id="newFlvQty" placeholder="Ktn/Plt" min="1" style="flex:1;">
+      <button type="button" onclick="tambahFlavour()" class="btn btn-success" style="width:auto; padding:0 12px;">+ Add</button>
+    </div>
+    <div id="settingList" style="overflow-y:auto; max-height:240px;"></div>
+    <button type="button" onclick="tutupSetting()" class="btn btn-primary" style="margin-top:10px;">Simpan & Tutup</button>
+  </div>
+</div>
+
+<!-- MODAL INFO SYNC -->
+<div id="modalSync" class="modal" onclick="if(event.target===this) document.getElementById('modalSync').style.display='none'">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-title">
+      <span>☁️ Status Simulasi Sync</span>
+      <button type="button" onclick="document.getElementById('modalSync').style.display='none'" class="btn btn-secondary" style="width:auto; padding:5px 10px; font-size:12px;">✕</button>
+    </div>
+    <p style="font-size:12px; color:#e0f2fe; margin-top:0;">
+      Buka di <b>2 tab browser</b> untuk melihat simulasi sinkronisasi Penerimaan ↔ Forklift secara langsung.
+    </p>
+    <div id="syncLogBoxModal" class="sync-log"></div>
+    <div style="display:flex; gap:8px; margin-top:10px;">
+      <button type="button" onclick="toggleSimSync()" class="btn btn-secondary" style="flex:1">Pause / Resume</button>
+      <button type="button" onclick="simulasikanSyncManual()" class="btn btn-primary" style="flex:1">Push Snapshot</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STORAGE_KEY_RAK = 'rlf_v19_rak';
+const STORAGE_KEY_TERIMA = 'rlf_v19_terima';
+const STORAGE_KEY_FLV = 'rlf_v19_flv';
+const STORAGE_KEY_SHORTCUT = 'rlf_v19_shortcuts';
+
+let listShortcut = JSON.parse(localStorage.getItem(STORAGE_KEY_SHORTCUT) || JSON.stringify([
+  { line: "LINE 4", flavour: "GRSJ" },
+  { line: "LINE 8", flavour: "EGT" },
+  { line: "LINE 10", flavour: "IMGA" }
+]));
+
+let modeApp = 'forklift';
+let rakDipilih = '', kapasitasMax = 9, lineAktif = '', flavourAktif = '', lorongAktif = [];
+let simSyncAktif = true;
+let syncLogs = [];
+
+let dataGudang = JSON.parse(localStorage.getItem(STORAGE_KEY_RAK) || '[]');
+let dataPenerimaan = JSON.parse(localStorage.getItem(STORAGE_KEY_TERIMA) || '[]');
+let isiPerPalet = JSON.parse(localStorage.getItem(STORAGE_KEY_FLV) || JSON.stringify({
+  "GSS":120,"AB":120,"MKB":120,"IMGA":120,"SS":120,"SM":120,"EGT":120,"IHJR":120,"IHBK":120,"ISLR":120,"IHAG":120,
+  "GSSJ":96,"GAPJ":96,"GRSJ":96,"GCIJ":96,"PMAD":150,"PGAG":150,"PMMR":150,"PMKR":150,"PMSR":150,"PMKF":150
+}));
+
+const CloudSyncAdapter = {
+  channel: ('BroadcastChannel' in window) ? new BroadcastChannel('rlf_whs_v19_sync') : null,
+  init(onRemoteUpdate) {
+    if (this.channel) {
+      this.channel.onmessage = (ev) => {
+        if (!simSyncAktif || !ev.data) return;
+        if (ev.data.type === 'SNAPSHOT') {
+          onRemoteUpdate(ev.data.payload, 'BroadcastChannel (Tab Lain)');
+        }
+      };
+    }
+    window.addEventListener('storage', (ev) => {
+      if (!simSyncAktif) return;
+      if (ev.key === STORAGE_KEY_RAK || ev.key === STORAGE_KEY_TERIMA) {
+        onRemoteUpdate({
+          rak: JSON.parse(localStorage.getItem(STORAGE_KEY_RAK) || '[]'),
+          terima: JSON.parse(localStorage.getItem(STORAGE_KEY_TERIMA) || '[]')
+        }, 'localStorage Event');
+      }
+    });
+  },
+  async pushSnapshot(reason = 'update') {
+    const payload = { rak: dataGudang, terima: dataPenerimaan, ts: new Date().toISOString() };
+    localStorage.setItem(STORAGE_KEY_RAK, JSON.stringify(dataGudang));
+    localStorage.setItem(STORAGE_KEY_TERIMA, JSON.stringify(dataPenerimaan));
+    if (simSyncAktif && this.channel) {
+      this.channel.postMessage({ type: 'SNAPSHOT', payload });
+    }
+    catatanSync(`SYNC OK (${reason}) • Terima=${sumTerima()} Plt, Rak=${sumRak()} Plt`);
+  }
+};
+
+function catatanSync(msg) {
+  const jam = new Date().toLocaleTimeString('id-ID');
+  syncLogs.unshift(`[${jam}] ${msg}`);
+  syncLogs = syncLogs.slice(0, 30);
+  const text = syncLogs.join('\n');
+  const b1 = document.getElementById('syncLogBox');
+  const b2 = document.getElementById('syncLogBoxModal');
+  if (b1) b1.textContent = text;
+  if (b2) b2.textContent = text;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2400);
+}
+
+const konfigurasiRak = {
+  'A':7,'B':7,'C':7,'D':7,'E':7,'F':7,'G':12,'H':14,
+  'I':16,'J':16,'K':16,'L':16,'M':16,'N':16,'O':16,'P':16,
+  'Q':18,'R':18,'S':18,'T':18,'U':18,'V':18
+};
+const pasanganRak = [['A','B'],['C','D'],['E','F'],['G','H'],['I','J'],['K','L'],['M','N'],['O','P'],['Q','R'],['S','T'],['U','V']];
+const getKapasitasSubRak = (noStr) => (noStr === '01' || noStr === '10') ? 3 : 9;
+const getTotalKapasitasBlok = (h) => {
+  let j = konfigurasiRak[h] || 0, tot = 0;
+  for (let i=1;i<=j;i++) tot += getKapasitasSubRak(i<10?'0'+i:String(i));
+  return tot;
+};
+
+window.onload = function() {
+  document.getElementById('tampilTanggal').innerText = new Date().toLocaleDateString('id-ID', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  refreshDropdownFlavour();
+  CloudSyncAdapter.init((payload, source) => {
+    dataGudang = payload.rak || dataGudang;
+    dataPenerimaan = payload.terima || dataPenerimaan;
+    catatanSync(`TERIMA UPDATE dari ${source}`);
+    renderSemua();
+    showToast('🔄 Data tersinkron dari tab/sesi lain');
+  });
+  catatanSync('Siap (Simulasi Sync aktif).');
+  renderShortcut();
+  renderSemua();
+};
+
+function renderShortcut() {
+  const box = document.getElementById('shortcutGrid');
+  if (!box) return;
+  if (!listShortcut.length) {
+    box.innerHTML = `<span style="font-size:11px; color:#fed7aa; font-weight:700;">Belum ada pintasan. Pilih Line & Flavour lalu klik (+ Simpan Pilihan).</span>`;
+    return;
+  }
+  box.innerHTML = listShortcut.map((item, idx) => {
+    const active = (item.line === lineAktif && item.flavour === flavourAktif) ? 'active-shortcut' : '';
+    return `
+      <div class="btn-shortcut ${active}" onclick="pilihDariShortcut('${item.line}', '${item.flavour}')">
+        <span>📍 ${item.line} - ${item.flavour}</span>
+        <button type="button" class="btn-del-shortcut" onclick="hapusShortcut(event, ${idx})" title="Hapus pintasan">✕</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function simpanShortcutSaatIni() {
+  if (!lineAktif || !flavourAktif) {
+    showToast('Pilih Line dan Flavour dulu!');
+    return;
+  }
+  const exists = listShortcut.some(x => x.line === lineAktif && x.flavour === flavourAktif);
+  if (exists) {
+    showToast('Pintasan sudah ada');
+    return;
+  }
+  listShortcut.push({ line: lineAktif, flavour: flavourAktif });
+  localStorage.setItem(STORAGE_KEY_SHORTCUT, JSON.stringify(listShortcut));
+  renderShortcut();
+  showToast(`📌 Pintasan ${lineAktif} - ${flavourAktif} disimpan`);
+}
+
+function hapusShortcut(ev, idx) {
+  ev.stopPropagation();
+  listShortcut.splice(idx, 1);
+  localStorage.setItem(STORAGE_KEY_SHORTCUT, JSON.stringify(listShortcut));
+  renderShortcut();
+}
+
+function pilihDariShortcut(line, flavour) {
+  lineAktif = line;
+  flavourAktif = flavour;
+  document.getElementById('pilihLine').value = line;
+  const selFlv = document.getElementById('pilihFlavour');
+  selFlv.disabled = false;
+  if (!Array.from(selFlv.options).some(o => o.value === flavour)) {
+    isiPerPalet[flavour] = isiPerPalet[flavour] || 120;
+    refreshDropdownFlavour();
+  }
+  selFlv.value = flavour;
+  document.getElementById('containerRak').style.display = 'none';
+  buatTombolRak();
+  document.getElementById('pilihRakContainer').style.display = 'block';
+  document.getElementById('promptForklift').style.display = 'none';
+  renderShortcut();
+  renderSemua();
+  showToast(`⚡ Aktif: ${line} - ${flavour}`);
+}
+
+const PIN_MODE = {
+  penerimaan: { pin: '000', label: 'PENERIMAAN' },
+  forklift:   { pin: '555', label: 'FORKLIFT' }
+};
+let pendingModeTarget = null;
+let inputPinBuffer = '';
+let tabRiwayatAktif = 'penerimaan';
+
+function setModeApp(mode, skipPin = false) {
+  if (mode === 'rekonsiliasi') {
+    aktifkanModeLangsung('rekonsiliasi');
+    return;
+  }
+  if (!skipPin) {
+    bukaModalPin(mode);
+    return;
+  }
+  aktifkanModeLangsung(mode);
+}
+
+function aktifkanModeLangsung(mode) {
+  modeApp = mode;
+  document.body.classList.toggle('theme-penerimaan', mode === 'penerimaan');
+  document.body.classList.toggle('theme-penyesuaian', mode === 'rekonsiliasi');
+  document.getElementById('modePenerimaan').classList.toggle('active', mode === 'penerimaan');
+  document.getElementById('modeForklift').classList.toggle('active', mode === 'forklift');
+  document.getElementById('modeRekon').classList.toggle('active', mode === 'rekonsiliasi');
+  document.getElementById('panelPenerimaan').style.display = mode === 'penerimaan' ? 'block' : 'none';
+  document.getElementById('panelForklift').style.display = mode === 'forklift' ? 'block' : 'none';
+  document.getElementById('panelRekon').style.display = mode === 'rekonsiliasi' ? 'block' : 'none';
+  renderSemua();
+}
+
+function bukaModalPin(targetMode) {
+  pendingModeTarget = targetMode;
+  inputPinBuffer = '';
+  const cfg = PIN_MODE[targetMode] || { label: targetMode.toUpperCase() };
+  document.getElementById('judulPin').textContent = `🔐 PIN ${cfg.label}`;
+  document.getElementById('subPin').textContent = `Masukkan PIN 3 angka untuk membuka ${cfg.label}`;
+  document.getElementById('pinError').textContent = '';
+  updatePinDots();
+  document.getElementById('modalPin').style.display = 'flex';
+}
+
+function tutupPin() {
+  pendingModeTarget = null;
+  inputPinBuffer = '';
+  document.getElementById('modalPin').style.display = 'none';
+}
+
+function hapusPin() {
+  inputPinBuffer = '';
+  document.getElementById('pinError').textContent = '';
+  updatePinDots();
+}
+
+function updatePinDots() {
+  for (let i = 0; i < 3; i++) {
+    const dot = document.getElementById('pinDot' + i);
+    if (dot) dot.classList.toggle('filled', i < inputPinBuffer.length);
+  }
+}
+
+function tekanPin(digit) {
+  if (!pendingModeTarget || inputPinBuffer.length >= 3) return;
+  inputPinBuffer += digit;
+  updatePinDots();
+  document.getElementById('pinError').textContent = '';
+  if (inputPinBuffer.length === 3) {
+    const cfg = PIN_MODE[pendingModeTarget];
+    if (cfg && inputPinBuffer === cfg.pin) {
+      const target = pendingModeTarget;
+      tutupPin();
+      aktifkanModeLangsung(target);
+      showToast(`🔓 Mode ${cfg.label} terbuka`);
+    } else {
+      document.getElementById('pinError').textContent = 'PIN salah! Coba lagi.';
+      setTimeout(() => {
+        inputPinBuffer = '';
+        updatePinDots();
+      }, 350);
+    }
+  }
+}
+
+function gantiTabRiwayat(tab) {
+  tabRiwayatAktif = tab;
+  const isT = tab === 'penerimaan';
+  document.getElementById('tabRwyTerima').classList.toggle('active', isT);
+  document.getElementById('tabRwyForklift').classList.toggle('active', !isT);
+  document.getElementById('wrapRwyTerima').style.display = isT ? 'block' : 'none';
+  document.getElementById('wrapRwyForklift').style.display = !isT ? 'block' : 'none';
+  document.getElementById('judulModalRiwayat').textContent = isT
+    ? '📥 Riwayat Penerimaan (Jam & Detail)'
+    : '🏗️ Riwayat Forklift (Jam & Rak)';
+}
+
+function refreshDropdownFlavour() {
+  const sel = document.getElementById('pilihFlavour');
+  const prevMain = sel.value;
+  sel.innerHTML = `<option value="">-- Flavour --</option>`;
+  Object.keys(isiPerPalet).forEach(flv => sel.innerHTML += `<option value="${flv}">${flv}</option>`);
+  if (prevMain && isiPerPalet[prevMain]) sel.value = prevMain;
+}
+
+document.getElementById('pilihLine').onchange = function() {
+  lineAktif = this.value;
+  const sel = document.getElementById('pilihFlavour');
+  sel.disabled = !lineAktif;
+  sel.value = '';
+  flavourAktif = '';
+  document.getElementById('pilihRakContainer').style.display = 'none';
+  document.getElementById('containerRak').style.display = 'none';
+  document.getElementById('promptForklift').style.display = 'block';
+  renderSemua();
+};
+
+document.getElementById('pilihFlavour').onchange = function() {
+  flavourAktif = this.value;
+  if (lineAktif && flavourAktif) {
+    buatTombolRak();
+    document.getElementById('pilihRakContainer').style.display = 'block';
+    document.getElementById('promptForklift').style.display = 'none';
+  }
+  renderSemua();
+};
+
+function formatJamPenerimaan(waktuStr) {
+  if (!waktuStr) return '--:--';
+  const parts = String(waktuStr).trim().split(/[\s,]+/);
+  for (let i = parts.length - 1; i >= 0; i--) {
+    if (/\d{1,2}[:.]\d{2}/.test(parts[i])) {
+      return parts[i].replace(/\./g, ':');
+    }
+  }
+  return '--:--';
+}
+
+function sumTerima(line = null, flv = null) {
+  return dataPenerimaan
+    .filter(d => (!line || d.line === line) && (!flv || d.flavour === flv))
+    .reduce((a, b) => a + parseInt(b.jumlah || 0), 0);
+}
+function sumRak(line = null, flv = null) {
+  return dataGudang
+    .filter(d => (!line || d.line === line) && (!flv || d.flavour === flv))
+    .reduce((a, b) => a + parseInt(b.jumlah || 0), 0);
+}
+
+function getNextPalletNumber(line, flv) {
+  const list = dataPenerimaan.filter(d => d.line === line && d.flavour === flv);
+  if (list.length === 0) return 1;
+  const maxEnd = Math.max(...list.map(x => parseInt(x.paletSampai || x.paletMulai || 0)));
+  return maxEnd + 1;
+}
+
+function tambahPenerimaan(qtyOverride = 1) {
+  if (!lineAktif || !flavourAktif) {
+    showToast('Pilih Line dan Flavour dulu!');
+    return;
+  }
+  const qty = Math.max(1, parseInt(qtyOverride || 1, 10));
+  const autoNext = getNextPalletNumber(lineAktif, flavourAktif);
+  const inputNo = parseInt(document.getElementById('noPaletTerima')?.value || '0', 10);
+  const mulai = (inputNo >= 1 && dataPenerimaan.filter(d => d.line === lineAktif && d.flavour === flavourAktif).length === 0) ? inputNo : autoNext;
+  const sampai = mulai + qty - 1;
+  const shift = document.getElementById('pilihShift').value;
+  dataPenerimaan.push({
+    id: Date.now() + '_' + Math.random().toString(36).slice(2,6),
+    waktu: new Date().toLocaleString('id-ID'),
+    shift, line: lineAktif, flavour: flavourAktif,
+    paletMulai: mulai, paletSampai: sampai,
+    jumlah: qty
+  });
+  CloudSyncAdapter.pushSnapshot(`Penerimaan ${lineAktif} ${flavourAktif} Plt#${mulai}`);
+  renderSemua();
+  showToast(`📥 Tercatat Palet ke-${mulai}`);
+}
+
+function hapusPenerimaan(idx) {
+  dataPenerimaan.splice(idx, 1);
+  CloudSyncAdapter.pushSnapshot('Hapus Penerimaan');
+  renderSemua();
+  showToast('Catatan penerimaan dihapus');
+}
+
+function buatTombolRak() {
+  const grid = document.getElementById('gridRakPilih');
+  grid.innerHTML = '';
+  pasanganRak.forEach(([kiri, kanan]) => {
+    let terisi = dataGudang.filter(d => d.rak.startsWith(kiri) || d.rak.startsWith(kanan)).reduce((a,b)=>a+parseInt(b.jumlah),0);
+    let kap = getTotalKapasitasBlok(kiri) + getTotalKapasitasBlok(kanan);
+    let cls = terisi >= kap ? 'rak-penuh' : (terisi > 0 ? 'rak-sebagian' : 'rak-kosong');
+    grid.innerHTML += `<button type="button" class="btn-rak ${cls}" onclick="bukaLorong('${kiri}','${kanan}')"><span>${kiri}${kanan}</span><small>${terisi}/${kap}</small></button>`;
+  });
+}
+
+function buatKolomSubRakHTML(huruf) {
+  const jml = konfigurasiRak[huruf] || 0;
+  let html = `<div class="sub-lorong-col"><div class="sub-lorong-col-title">RAK ${huruf} (${jml})</div><div class="grid-sub-rak">`;
+  for (let i=1;i<=jml;i++){
+    let no = i<10?'0'+i:String(i), kode = huruf+no, kap = getKapasitasSubRak(no);
+    let terisi = dataGudang.filter(d => d.rak === kode).reduce((a,b)=>a+parseInt(b.jumlah),0);
+    let cls = terisi >= kap ? 'rak-penuh' : (terisi > 0 ? 'rak-sebagian' : 'rak-kosong');
+    html += `<button type="button" class="btn-rak btn-sub-rak ${cls}" onclick="bukaModal('${kode}',${kap})"><span>${kode}</span><small>${terisi}/${kap}</small></button>`;
+  }
+  return html + `</div></div>`;
+}
+
+function bukaLorong(kiri, kanan) {
+  lorongAktif = [kiri, kanan];
+  document.getElementById('pilihRakContainer').style.display = 'none';
+  const c = document.getElementById('containerRak');
+  c.style.display = 'block';
+  c.innerHTML = `<div class="sub-lorong-header"><span style="font-weight:900;color:#facc15;">Lorong ${kiri}${kanan}</span><button type="button" onclick="kembaliKePilihRak()" class="btn btn-secondary" style="width:auto;padding:6px 10px;font-size:12px;">⬅ Kembali</button></div><div class="sub-lorong-split">${buatKolomSubRakHTML(kiri)}${buatKolomSubRakHTML(kanan)}</div>`;
+}
+
+function kembaliKePilihRak() {
+  document.getElementById('containerRak').style.display = 'none';
+  buatTombolRak();
+  document.getElementById('pilihRakContainer').style.display = 'block';
+}
+
+function bukaModal(r, k) {
+  rakDipilih = r; kapasitasMax = k;
+  let terisi = dataGudang.filter(d => d.rak === r).reduce((a,b)=>a+parseInt(b.jumlah),0);
+  let sisaKap = k - terisi;
+  let sisaAntre = sumTerima(lineAktif, flavourAktif) - sumRak(lineAktif, flavourAktif);
+  document.getElementById('judulRak').innerText = 'Simpan ke Rak ' + r;
+  document.getElementById('infoInput').value = `${lineAktif} | ${flavourAktif} • Sisa Rak: ${sisaKap} Plt • Sisa Antre Terima: ${sisaAntre} Plt`;
+  const alertBox = document.getElementById('alertMismatchModal');
+  alertBox.style.display = sisaAntre <= 0 ? 'block' : 'none';
+  alertBox.textContent = '⚠️ PERINGATAN: Palet di rak sudah sama atau melebihi penerimaan! Jika tetap disimpan akan terdeteksi OVER / SALAH INPUT.';
+  document.getElementById('jmlPalet').value = '';
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function simpanCepat(n) { document.getElementById('jmlPalet').value = n; simpan(); }
+function simpanMaksimal() {
+  let terisi = dataGudang.filter(d => d.rak === rakDipilih).reduce((a,b)=>a+parseInt(b.jumlah),0);
+  if (kapasitasMax - terisi <= 0) { showToast('Rak penuh!'); return; }
+  document.getElementById('jmlPalet').value = kapasitasMax - terisi;
+  simpan();
+}
+
+function simpan() {
+  let jml = parseInt(document.getElementById('jmlPalet').value, 10);
+  if (!jml || jml < 1) { showToast('Isi jumlah minimal 1!'); return; }
+  let terisi = dataGudang.filter(d => d.rak === rakDipilih).reduce((a,b)=>a+parseInt(b.jumlah),0);
+  if (terisi + jml > kapasitasMax) { showToast(`Sisa kapasitas rak ${rakDipilih} hanya ${kapasitasMax - terisi}!`); return; }
+
+  const waktu = new Date().toLocaleString('id-ID');
+  const idx = dataGudang.findIndex(d => d.line === lineAktif && d.flavour === flavourAktif && d.rak === rakDipilih);
+  if (idx !== -1) { dataGudang[idx].jumlah = parseInt(dataGudang[idx].jumlah) + jml; dataGudang[idx].waktu = waktu; }
+  else dataGudang.push({ waktu, line: lineAktif, flavour: flavourAktif, rak: rakDipilih, jumlah: jml });
+
+  CloudSyncAdapter.pushSnapshot(`Forklift ${lineAktif} ${flavourAktif} -> ${rakDipilih} (+${jml})`);
+  tutup();
+  renderSemua();
+  if (document.getElementById('containerRak').style.display === 'block' && lorongAktif.length === 2) bukaLorong(lorongAktif[0], lorongAktif[1]);
+  showToast(`✅ Tersimpan ${jml} Plt ke ${rakDipilih}`);
+}
+
+function hitungRekonsiliasi() {
+  const keys = new Set([
+    ...dataPenerimaan.map(d => `${d.line}|${d.flavour}`),
+    ...dataGudang.map(d => `${d.line}|${d.flavour}`)
+  ]);
+  const rows = [];
+  keys.forEach(k => {
+    const [line, flavour] = k.split('|');
+    const terima = sumTerima(line, flavour);
+    const rak = sumRak(line, flavour);
+    const selisih = rak - terima;
+    let status = 'MATCH', cls = 'st-match';
+    if (selisih < 0) { status = 'PENDING'; cls = 'st-pending'; }
+    else if (selisih > 0) { status = 'OVER / SALAH'; cls = 'st-over'; }
+    rows.push({ line, flavour, terima, rak, selisih, status, cls });
+  });
+  return rows;
+}
+
+function renderSemua() {
+  renderShortcut();
+  document.getElementById('badgeTotalData').innerText = dataGudang.length;
+  const totTerima = sumTerima();
+  const totRak = sumRak();
+  const rows = hitungRekonsiliasi();
+  const jmlMasalah = rows.filter(r => r.status !== 'MATCH').length;
+
+  document.getElementById('badgeTerima').innerText = totTerima + ' Plt';
+  document.getElementById('badgeRak').innerText = totRak + ' Plt';
+  document.getElementById('badgeSelisih').innerText = jmlMasalah + ' Issue';
+
+  const fTerima = sumTerima(lineAktif || null, flavourAktif || null);
+  const fRak = sumRak(lineAktif || null, flavourAktif || null);
+  const fSelisih = fRak - fTerima;
+  const fAntre = Math.max(0, fTerima - fRak);
+
+  document.getElementById('statTerima').innerText = fTerima;
+  document.getElementById('statRak').innerText = fRak;
+  document.getElementById('statAntre').innerText = fAntre;
+  const selEl = document.getElementById('statSelisih');
+  selEl.innerText = (fSelisih > 0 ? '+' : '') + fSelisih;
+  if (modeApp === 'rekonsiliasi') {
+    selEl.style.color = fSelisih === 0 ? '#16a34a' : '#dc2626';
+  } else {
+    selEl.style.color = fSelisih === 0 ? '#6ee7b7' : (fSelisih < 0 ? '#fde68a' : '#fca5a5');
+  }
+
+  const infoBadge = document.getElementById('infoPilihan');
+  if (lineAktif && flavourAktif) {
+    infoBadge.style.display = 'flex';
+    document.getElementById('infoPilihanText').innerText = `${lineAktif} • ${flavourAktif} (${isiPerPalet[flavourAktif] || 0} Ktn/Plt)`;
+    let stText = 'MATCH', stCls = 'st-match';
+    if (fSelisih !== 0) {
+      stText = fSelisih < 0 ? `PENDING (${fAntre} Plt)` : `OVER (+${fSelisih} Plt)`;
+      stCls = 'st-over';
+    }
+    document.getElementById('infoStatusMatch').innerHTML = `<span class="status-pill ${stCls}">${stText}</span>`;
+    document.getElementById('noPaletTerima').value = getNextPalletNumber(lineAktif, flavourAktif);
+  } else {
+    infoBadge.style.display = 'none';
+  }
+
+  const tbodyT = document.querySelector('#tabelPenerimaan tbody');
+  tbodyT.innerHTML = '';
+  const listT = dataPenerimaan.filter(d => (!lineAktif || d.line === lineAktif) && (!flavourAktif || d.flavour === flavourAktif));
+  if (!listT.length) {
+    tbodyT.innerHTML = `<tr><td colspan="8" style="padding:14px;color:#93c5fd;">Belum ada palet diterima.</td></tr>`;
+  } else {
+    const rakUsedMap = {};
+    dataGudang.forEach(g => {
+      const k = `${g.line}|${g.flavour}`;
+      rakUsedMap[k] = (rakUsedMap[k] || 0) + parseInt(g.jumlah || 0, 10);
+    });
+    const terimaConsumedMap = {};
+
+    listT.slice().reverse().forEach((x) => {
+      const idx = dataPenerimaan.indexOf(x);
+      const k = `${x.line}|${x.flavour}`;
+      const qty = parseInt(x.jumlah || 0, 10);
+      const usedRak = rakUsedMap[k] || 0;
+      const alreadyConsumed = terimaConsumedMap[k] || 0;
+      const sisaRakUntukBaris = Math.max(0, usedRak - alreadyConsumed);
+      const sudahTersimpan = sisaRakUntukBaris >= qty && qty > 0;
+      terimaConsumedMap[k] = alreadyConsumed + Math.min(qty, sisaRakUntukBaris);
+
+      const ktn = qty * parseInt(isiPerPalet[x.flavour] || 0, 10);
+      const labelPlt = x.paletSampai > x.paletMulai ? `#${x.paletMulai}-${x.paletSampai}` : `#${x.paletMulai}`;
+      const jamLabel = formatJamPenerimaan(x.waktu);
+      const statusHtml = sudahTersimpan
+        ? `<span class="status-pill st-match">TERSIMPAN</span>`
+        : `<span class="status-pill st-pending">ANTRE</span>`;
+      tbodyT.innerHTML += `<tr>
+        <td style="color:#93c5fd;font-weight:800;white-space:nowrap;">${jamLabel}</td>
+        <td><b style="color:#facc15;">${labelPlt}</b></td>
+        <td>${(x.shift || '').replace('SHIFT ','S')}</td>
+        <td>${(x.line || '').replace('LINE ','L')}</td>
+        <td>${x.flavour}</td>
+        <td>${ktn}</td>
+        <td>${statusHtml}</td>
+        <td><button type="button" class="btn-del-flv" onclick="hapusPenerimaan(${idx})">✕</button></td>
+      </tr>`;
+    });
+  }
+
+  const tbodyR = document.querySelector('#tabelRekon tbody');
+  tbodyR.innerHTML = '';
+  if (!rows.length) {
+    tbodyR.innerHTML = `<tr><td colspan="6" style="padding:14px;color:#64748b;">Belum ada data untuk penyesuaian.</td></tr>`;
+  } else {
+    rows.forEach(r => {
+      const isMatch = r.selisih === 0;
+      const rowCls = isMatch ? 'row-match' : 'row-error';
+      const badgeCls = isMatch ? 'st-match' : 'st-over';
+      const badgeText = isMatch ? 'MATCH' : 'SALAH / SELISIH';
+      const numColor = isMatch ? '#15803d' : '#dc2626';
+      tbodyR.innerHTML += `<tr class="${rowCls}">
+        <td style="color:${numColor};"><b>${r.line.replace('LINE ','L')}</b></td>
+        <td style="color:${numColor};">${r.flavour}</td>
+        <td style="color:${numColor};"><b>${r.terima}</b></td>
+        <td style="color:${numColor};"><b>${r.rak}</b></td>
+        <td style="color:${numColor};"><b>${r.selisih > 0 ? '+' + r.selisih : r.selisih}</b></td>
+        <td><span class="status-pill ${badgeCls}">${badgeText}</span></td>
+      </tr>`;
+    });
+  }
+
+  const tbodyTM = document.querySelector('#tabelRiwayatTerimaModal tbody');
+  if (tbodyTM) {
+    const fLine = (document.getElementById('filterRwyLine')?.value || '');
+    const fFlv = flavourAktif || '';
+    const filteredT = dataPenerimaan.filter(d => (!fLine || d.line === fLine) && (!fFlv || d.flavour === fFlv));
+    tbodyTM.innerHTML = '';
+    if (!filteredT.length) {
+      tbodyTM.innerHTML = `<tr><td colspan="8" style="padding:14px;color:#93c5fd;">Tidak ada riwayat penerimaan sesuai filter.</td></tr>`;
+    } else {
+      filteredT.slice().reverse().forEach((x) => {
+        const idx = dataPenerimaan.indexOf(x);
+        const ktn = parseInt(x.jumlah || 0) * parseInt(isiPerPalet[x.flavour] || 0);
+        const labelPlt = x.paletSampai > x.paletMulai ? `#${x.paletMulai}-${x.paletSampai}` : `#${x.paletMulai}`;
+        const jamLabel = formatJamPenerimaan(x.waktu);
+        tbodyTM.innerHTML += `<tr>
+          <td style="color:#93c5fd;font-weight:800;white-space:nowrap;">${jamLabel}</td>
+          <td><b style="color:#facc15;">${labelPlt}</b></td>
+          <td>${(x.shift || '').replace('SHIFT ','S')}</td>
+          <td>${(x.line || '').replace('LINE ','L')}</td>
+          <td>${x.flavour}</td>
+          <td><b>${x.jumlah}</b></td>
+          <td>${ktn}</td>
+          <td><button type="button" class="btn-del-flv" onclick="hapusPenerimaan(${idx})">✕</button></td>
+        </tr>`;
+      });
+    }
+  }
+
+  // Riwayat Rak Forklift (dengan filter Line)
+  const tbodyL = document.querySelector('#laporan tbody');
+  if (tbodyL) {
+    const fLineF = (document.getElementById('filterRwyForkliftLine')?.value || '');
+    const fFlvF = flavourAktif || '';
+    const filteredF = dataGudang.filter(d => (!fLineF || d.line === fLineF) && (!fFlvF || d.flavour === fFlvF));
+    tbodyL.innerHTML = '';
+    if (!filteredF.length) {
+      tbodyL.innerHTML = `<tr><td colspan="7" style="padding:14px;color:#93c5fd;">Tidak ada riwayat forklift sesuai filter.</td></tr>`;
+    } else {
+      filteredF.slice().reverse().forEach((x) => {
+        const idx = dataGudang.indexOf(x);
+        const ktn = parseInt(x.jumlah, 10) * parseInt(isiPerPalet[x.flavour] || 0, 10);
+        const jamRak = formatJamPenerimaan(x.waktu);
+        tbodyL.innerHTML += `<tr>
+          <td style="color:#93c5fd;font-weight:800;white-space:nowrap;">${jamRak}</td>
+          <td>${(x.line || '').replace('LINE ','L')}</td>
+          <td>${x.flavour}</td>
+          <td><b style="color:#fb923c;">${x.rak}</b></td>
+          <td><b>${x.jumlah}</b></td>
+          <td>${ktn}</td>
+          <td><button type="button" class="btn-del-flv" onclick="hapusData(${idx})">✕</button></td>
+        </tr>`;
+      });
+    }
+  }
+}
+
+function hapusData(idx) {
+  dataGudang.splice(idx, 1);
+  CloudSyncAdapter.pushSnapshot('Hapus Rak');
+  renderSemua();
+  showToast('Baris rak dihapus');
+}
+
+function simulasikanSyncManual() {
+  CloudSyncAdapter.pushSnapshot('Manual Sync');
+  showToast('🔄 Snapshot tersinkron');
+}
+
+function toggleSimSync() {
+  simSyncAktif = !simSyncAktif;
+  const pill = document.getElementById('syncPill');
+  pill.textContent = simSyncAktif ? '● SIM-SYNC ON' : '⏸ SIM-SYNC PAUSED';
+  pill.classList.toggle('paused', !simSyncAktif);
+  catatanSync(simSyncAktif ? 'Simulasi Sync diaktifkan.' : 'Simulasi Sync dijeda.');
+}
+
+function bukaSyncModal() { document.getElementById('modalSync').style.display = 'flex'; }
+function bukaRiwayat(tab = null) {
+  const target = tab || (modeApp === 'penerimaan' ? 'penerimaan' : 'forklift');
+  const selLine = document.getElementById('filterRwyLine');
+  if (selLine) selLine.value = lineAktif || '';
+  const selLineF = document.getElementById('filterRwyForkliftLine');
+  if (selLineF) selLineF.value = lineAktif || '';
+  gantiTabRiwayat(target);
+  renderSemua();
+  document.getElementById('modalRiwayat').style.display = 'flex';
+}
+function tutupRiwayat() { document.getElementById('modalRiwayat').style.display = 'none'; }
+function tutup() { document.getElementById('modal').style.display = 'none'; }
+
+function tambahFlavour() {
+  const nameEl = document.getElementById('newFlvName');
+  const qtyEl = document.getElementById('newFlvQty');
+  const nama = (nameEl.value || '').trim().toUpperCase();
+  const qty = parseInt(qtyEl.value || '0', 10);
+  if (!nama || !qty || qty < 1) { showToast('Isi nama flavour & qty/palet!'); return; }
+  isiPerPalet[nama] = qty;
+  localStorage.setItem(STORAGE_KEY_FLV, JSON.stringify(isiPerPalet));
+  nameEl.value = '';
+  qtyEl.value = '';
+  refreshDropdownFlavour();
+  bukaSetting();
+  showToast(`Flavour ${nama} ditambahkan`);
+}
+
+function bukaSetting() {
+  const list = document.getElementById('settingList');
+  list.innerHTML = '';
+  Object.keys(isiPerPalet).forEach(flv => {
+    list.innerHTML += `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;"><span style="flex:1;font-weight:800;">${flv}</span><input type="number" id="set_${flv}" value="${isiPerPalet[flv]}" style="width:90px;text-align:center;"></div>`;
+  });
+  document.getElementById('modalSetting').style.display = 'flex';
+}
+
+function tutupSetting() {
+  Object.keys(isiPerPalet).forEach(flv => {
+    const el = document.getElementById('set_' + flv);
+    if (el) isiPerPalet[flv] = parseInt(el.value, 10) || 0;
+  });
+  localStorage.setItem(STORAGE_KEY_FLV, JSON.stringify(isiPerPalet));
+  document.getElementById('modalSetting').style.display = 'none';
+  refreshDropdownFlavour();
+  renderSemua();
+}
+
+function resetPilihan() {
+  lineAktif = ''; flavourAktif = '';
+  document.getElementById('pilihLine').value = '';
+  document.getElementById('pilihFlavour').value = '';
+  document.getElementById('pilihFlavour').disabled = true;
+  document.getElementById('pilihRakContainer').style.display = 'none';
+  document.getElementById('containerRak').style.display = 'none';
+  document.getElementById('promptForklift').style.display = 'block';
+  renderSemua();
+}
+
+function resetPenerimaan() {
+  const scopeLine = lineAktif || '';
+  const scopeFlv = flavourAktif || '';
+  if (scopeLine || scopeFlv) {
+    dataPenerimaan = dataPenerimaan.filter(d =>
+      (scopeLine && d.line !== scopeLine) || (scopeFlv && d.flavour !== scopeFlv)
+    );
+    CloudSyncAdapter.pushSnapshot(`Reset Penerimaan (${scopeLine || 'Semua'} ${scopeFlv || 'Semua'})`);
+    showToast(`📥 Penerimaan ${scopeLine || 'Semua'} ${scopeFlv || ''} direset`);
+  } else {
+    dataPenerimaan = [];
+    localStorage.setItem(STORAGE_KEY_TERIMA, JSON.stringify(dataPenerimaan));
+    CloudSyncAdapter.pushSnapshot('Reset Semua Penerimaan');
+    showToast('📥 Semua data Penerimaan direset');
+  }
+  renderSemua();
+}
+
+function resetForklift() {
+  const scopeLine = lineAktif || '';
+  const scopeFlv = flavourAktif || '';
+  if (scopeLine || scopeFlv) {
+    dataGudang = dataGudang.filter(d =>
+      (scopeLine && d.line !== scopeLine) || (scopeFlv && d.flavour !== scopeFlv)
+    );
+    CloudSyncAdapter.pushSnapshot(`Reset Forklift (${scopeLine || 'Semua'} ${scopeFlv || 'Semua'})`);
+    showToast(`🏗️ Forklift ${scopeLine || 'Semua'} ${scopeFlv || ''} direset`);
+  } else {
+    dataGudang = [];
+    localStorage.setItem(STORAGE_KEY_RAK, JSON.stringify(dataGudang));
+    CloudSyncAdapter.pushSnapshot('Reset Semua Forklift');
+    showToast('🏗️ Semua data Forklift direset');
+  }
+  if (document.getElementById('pilihRakContainer').style.display === 'block') buatTombolRak();
+  if (document.getElementById('containerRak').style.display === 'block' && lorongAktif.length === 2) bukaLorong(lorongAktif[0], lorongAktif[1]);
+  renderSemua();
+}
+
+function resetSemua() {
+  resetPenerimaan();
+  resetForklift();
+}
+
+function downloadBackupData() {
+  const obj = { versi:'v19.13', dataGudang, dataPenerimaan, isiPerPalet, listShortcut };
+  const a = document.createElement('a');
+  a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(obj, null, 2));
+  a.download = `BACKUP_RLF_v19_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function restoreData(ev) {
+  const fr = new FileReader();
+  fr.onload = e => {
+    try {
+      const p = JSON.parse(e.target.result);
+      dataGudang = p.dataGudang || [];
+      dataPenerimaan = p.dataPenerimaan || [];
+      if (p.isiPerPalet) isiPerPalet = p.isiPerPalet;
+      if (p.listShortcut) { listShortcut = p.listShortcut; localStorage.setItem(STORAGE_KEY_SHORTCUT, JSON.stringify(listShortcut)); }
+      CloudSyncAdapter.pushSnapshot('Restore JSON');
+      refreshDropdownFlavour();
+      renderSemua();
+      showToast('Restore berhasil!');
+    } catch { showToast('File backup tidak valid.'); }
+  };
+  if (!ev.target || !ev.target.files || !ev.target.files[0]) return;
+  fr.readAsText(ev.target.files[0]);
+}
+
+function exportRiwayatPenerimaanExcel() {
+  const fLine = (document.getElementById('filterRwyLine')?.value || '');
+  const fFlv = flavourAktif || '';
+  const rows = dataPenerimaan.filter(d => (!fLine || d.line === fLine) && (!fFlv || d.flavour === fFlv));
+  if (!rows.length) {
+    showToast('Tidak ada data riwayat penerimaan.');
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows.map(x => {
+    const qty = parseInt(x.jumlah || 0, 10);
+    const ktn = qty * parseInt(isiPerPalet[x.flavour] || 0, 10);
+    const noPlt = x.paletSampai > x.paletMulai ? `${x.paletMulai}-${x.paletSampai}` : `${x.paletMulai}`;
+    return {
+      WAKTU: x.waktu || '',
+      JAM: formatJamPenerimaan(x.waktu),
+      NO_PALET: noPlt,
+      SHIFT: x.shift || '',
+      LINE: x.line || '',
+      FLAVOUR: x.flavour || '',
+      PALET: qty,
+      KARTON: ktn
+    };
+  }));
+  XLSX.utils.book_append_sheet(wb, ws, 'Riwayat_Penerimaan');
+  const tagLine = fLine ? fLine.replace(/\s+/g, '_') : 'SEMUA_LINE';
+  const tagFlv = fFlv ? fFlv.replace(/\s+/g, '_') : 'SEMUA_FLAVOUR';
+  XLSX.writeFile(wb, `RIWAYAT_PENERIMAAN_${tagLine}_${tagFlv}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('📊 Excel Riwayat Penerimaan siap diunduh');
+}
+
+function exportRiwayatForkliftExcel() {
+  const fLine = (document.getElementById('filterRwyForkliftLine')?.value || '');
+  const fFlv = flavourAktif || '';
+  const rows = dataGudang.filter(d => (!fLine || d.line === fLine) && (!fFlv || d.flavour === fFlv));
+  if (!rows.length) {
+    showToast('Tidak ada data riwayat forklift.');
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows.map(x => {
+    const qty = parseInt(x.jumlah || 0, 10);
+    const ktn = qty * parseInt(isiPerPalet[x.flavour] || 0, 10);
+    return {
+      WAKTU: x.waktu || '',
+      JAM: formatJamPenerimaan(x.waktu),
+      LINE: x.line || '',
+      FLAVOUR: x.flavour || '',
+      RAK: x.rak || '',
+      PALET: qty,
+      KARTON: ktn
+    };
+  }));
+  XLSX.utils.book_append_sheet(wb, ws, 'Riwayat_Forklift');
+  const tagLine = fLine ? fLine.replace(/\s+/g, '_') : 'SEMUA_LINE';
+  const tagFlv = fFlv ? fFlv.replace(/\s+/g, '_') : 'SEMUA_FLAVOUR';
+  XLSX.writeFile(wb, `RIWAYAT_FORKLIFT_${tagLine}_${tagFlv}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('📊 Excel Riwayat Forklift siap diunduh');
+}
+
+function exportLine() {
+  if (!lineAktif) { showToast('Pilih Line dulu.'); return; }
+  const rows = hitungRekonsiliasi().filter(r => r.line === lineAktif);
+  exportRekonExcel(rows, `PENYESUAIAN_${lineAktif}.xlsx`);
+}
+function exportSemua() {
+  const rows = hitungRekonsiliasi();
+  if (!rows.length) { showToast('Data kosong.'); return; }
+  exportRekonExcel(rows, `PENYESUAIAN_SEMUA_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+function exportRekonExcel(rows, namaFile) {
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows.map(r => ({
+    LINE: r.line, FLAVOUR: r.flavour, DITERIMA_PLT: r.terima, TER_RAK_PLT: r.rak, SELISIH_PLT: r.selisih, STATUS: r.status
+  })));
+  XLSX.utils.book_append_sheet(wb, ws, 'Penyesuaian');
+  XLSX.writeFile(wb, namaFile);
+}
+</script>
+</body>
+</html>
